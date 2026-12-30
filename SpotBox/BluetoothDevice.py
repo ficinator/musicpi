@@ -12,8 +12,9 @@ from SpotBox.Events import post_event, subscribe
 
 
 class BluetoothDevice:
-    def __init__(self, config, spotify, shell):
+    def __init__(self, config, mpd, spotify, shell):
         self.config = config
+        self.mpd = mpd
         self.spotify = spotify
         self.shell = shell
 
@@ -55,15 +56,16 @@ class BluetoothDevice:
                 post_event("status_key", True)
                 # Create an InputDevice object
                 device = InputDevice(device_path)
-                # print(f"Listening for events from {device.path}")
+                print(f"Listening for events from {device.path}", flush=True)
                 # Loop to handle events
                 for event in device.read_loop():
                     if event.type == ecodes.EV_KEY:
                         key_event = categorize(event)
                         if key_event.keystate == key_event.key_down:
-                            print("[Bluetooth Keys]Key detected", key_event.keycode)
+                            print("[Bluetooth Keys]Key detected", key_event.keycode, flush=True)
                             if key_event.keycode == 'KEY_PLAYCD' or key_event.keycode == 'KEY_PAUSECD':
-                                self.spotify.playPause()
+                                self.mpd.playPause()
+                                # self.spotify.playPause()
             else:
                 post_event("status_key", False)
         except Exception:
@@ -72,7 +74,7 @@ class BluetoothDevice:
 
     def watchKeyEvents(self):
         if self.thread and self.thread.is_alive():
-            print("Thread already running, returning")
+            print("Thread already running, returning", flush=True)
             return
         self.thread = Thread(target=self._watchKeyPresses, name="evdev", daemon=True)
         self.thread.daemon = True
